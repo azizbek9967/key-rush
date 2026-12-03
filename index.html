@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KeyRush - Typing Race</title>
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --card-bg: #1e293b;
+            --text-color: #f8fafc;
+            --text-muted: #94a3b8;
+            --primary: #38bdf8;
+            --primary-hover: #0ea5e9;
+            --correct: #22c55e;
+            --incorrect: #ef4444;
+            --border: #334155;
+            --ghost: #c084fc;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 800px;
+            background-color: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 40px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
+            text-align: center;
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            margin-bottom: 8px;
+            color: var(--primary);
+            letter-spacing: 1px;
+        }
+
+        p.subtitle {
+            color: var(--text-muted);
+            margin-bottom: 30px;
+            font-size: 1.1rem;
+        }
+
+        .levels-section {
+            margin-bottom: 30px;
+        }
+
+        .levels-section h3 {
+            margin-bottom: 15px;
+            font-size: 1.2rem;
+            color: var(--text-muted);
+        }
+
+        .level-btns {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+        }
+
+        .btn {
+            background-color: var(--border);
+            color: var(--text-color);
+            border: none;
+            padding: 12px 24px;
+            font-size: 1rem;
+            font-weight: 600;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .btn:hover {
+            background-color: var(--primary-hover);
+            transform: translateY(-2px);
+        }
+
+        .game-area {
+            display: none;
+            flex-direction: column;
+            gap: 20px;
+            text-align: left;
+        }
+
+        /* Race Track Styles */
+        .race-track-container {
+            background-color: #0f172a;
+            border: 2px solid var(--border);
+            border-radius: 12px;
+            padding: 15px 20px;
+            position: relative;
+        }
+
+        .track-labels {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            margin-bottom: 8px;
+        }
+
+        .race-track {
+            position: relative;
+            height: 75px;
+            background: linear-gradient(90deg, #1e293b 0%, #0f172a 100%);
+            border-top: 2px dashed var(--border);
+            border-bottom: 2px dashed var(--border);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-around;
+            padding: 5px 0;
+        }
+
+        .lane {
+            position: relative;
+            height: 26px;
+            width: 100%;
+        }
+
+        .car {
+            position: absolute;
+            left: 0%;
+            top: 0;
+            font-size: 1.4rem;
+            transform: translateX(-50%) scaleX(-1); /* Flips car to face right towards finish line */
+            transition: left 0.1s linear;
+        }
+
+        .stats-bar {
+            display: flex;
+            justify-content: space-between;
+            background-color: rgba(15, 23, 42, 0.6);
+            padding: 15px 20px;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            font-size: 1.1rem;
+            font-weight: 500;
+        }
+
+        .stat-item span {
+            color: var(--primary);
+            font-weight: 700;
+        }
+
+        .text-display {
+            background-color: #0f172a;
+            border: 2px solid var(--border);
+            border-radius: 12px;
+            padding: 25px;
+            font-size: 1.4rem;
+            line-height: 1.8;
+            letter-spacing: 0.5px;
+            word-break: break-word;
+            user-select: none;
+            min-height: 140px;
+        }
+
+        .char {
+            color: var(--text-muted);
+            transition: color 0.1s;
+        }
+
+        .char.correct {
+            color: var(--correct);
+        }
+
+        .char.incorrect {
+            color: var(--incorrect);
+            background-color: rgba(239, 68, 68, 0.15);
+            border-radius: 2px;
+        }
+
+        .char.current {
+            border-bottom: 2px solid var(--primary);
+        }
+
+        .input-box {
+            width: 100%;
+            padding: 15px 20px;
+            font-size: 1.2rem;
+            background-color: #0f172a;
+            border: 2px solid var(--border);
+            border-radius: 10px;
+            color: var(--text-color);
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .input-box:focus {
+            border-color: var(--primary);
+        }
+
+        .controls {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .restart-btn {
+            background-color: var(--border);
+            color: var(--text-color);
+            border: none;
+            padding: 10px 20px;
+            font-size: 1rem;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+        .restart-btn:hover {
+            background-color: #475569;
+        }
+
+        /* Result Screen Styles */
+        .result-screen {
+            display: none;
+            flex-direction: column;
+            gap: 20px;
+            text-align: center;
+            animation: fadeIn 0.3s ease-in-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .result-title {
+            font-size: 2rem;
+            color: var(--correct);
+            margin-bottom: 5px;
+        }
+
+        .result-stats-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+            margin: 10px 0;
+        }
+
+        .result-card {
+            background-color: #0f172a;
+            border: 1px solid var(--border);
+            padding: 20px;
+            border-radius: 10px;
+        }
+
+        .result-card .label {
+            color: var(--text-muted);
+            font-size: 0.95rem;
+            margin-bottom: 5px;
+        }
+
+        .result-card .value {
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: var(--primary);
+        }
+
+        .calculation-box {
+            background-color: #0f172a;
+            border: 1px solid var(--border);
+            padding: 15px 20px;
+            border-radius: 10px;
+            text-align: left;
+            font-family: monospace;
+            font-size: 0.95rem;
+            color: var(--text-muted);
+            line-height: 1.5;
+        }
+
+        .calculation-box span {
+            color: var(--text-color);
+        }
+
+        /* Chart Styles */
+        .chart-container {
+            background-color: #0f172a;
+            border: 1px solid var(--border);
+            padding: 15px;
+            border-radius: 10px;
+            text-align: left;
+        }
+
+        .chart-title {
+            font-size: 1rem;
+            color: var(--text-muted);
+            margin-bottom: 10px;
+            font-weight: 600;
+        }
+
+        .new-best-badge {
+            background-color: #f59e0b;
+            color: #0f172a;
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-weight: 700;
+            font-size: 0.9rem;
+            display: inline-block;
+            margin-bottom: 5px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>KeyRush</h1>
+        <p class="subtitle">Test your typing speed and accuracy</p>
+
+        <!-- Level Selection Screen -->
+        <div id="setupScreen" class="levels-section">
+            <h3>Select Difficulty Level</h3>
+            <div class="level-btns">
+                <button class="btn" onclick="startGame('easy')">Easy</button>
+                <button class="btn" onclick="startGame('medium')">Medium</button>
+                <button class="btn" onclick="startGame('hard')">Hard</button>
+            </div>
+        </div>
+
+        <!-- Game Screen -->
+        <div id="gameScreen" class="game-area">
+            <!-- Race Track -->
+            <div class="race-track-container">
+                <div class="track-labels">
+                    <span>Start 🏁</span>
+                    <span id="trackInfo">Ghost Best: -- WPM</span>
+                    <span>Finish 🏁</span>
+                </div>
+                <div class="race-track">
+                    <div class="lane">
+                        <div id="ghostCar" class="car" style="left: 0%;">👻</div>
+                    </div>
+                    <div class="lane">
+                        <div id="playerCar" class="car" style="left: 0%;">🏎️</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="stats-bar">
+                <div class="stat-item">Time: <span id="timer">0</span>s</div>
+                <div class="stat-item">WPM: <span id="wpm">0</span></div>
+                <div class="stat-item">Accuracy: <span id="accuracy">100</span>%</div>
+            </div>
+
+            <div id="textDisplay" class="text-display"></div>
+
+            <input type="text" id="inputBox" class="input-box" placeholder="Click here or start typing..." autocomplete="off" autocapitalize="off" spellcheck="false">
+
+            <div class="controls">
+                <button class="restart-btn" onclick="resetGame()">Change Level / Restart</button>
+                <div id="progressStatus" style="color: var(--text-muted);">Progress: 0 / 0</div>
+            </div>
+        </div>
+
+        <!-- Result Screen -->
+        <div id="resultScreen" class="result-screen">
+            <div id="newBestBadgeContainer"></div>
+            <h2 class="result-title">Race Finished!</h2>
+            <p style="color: var(--text-muted);">Here are your final performance metrics</p>
+
+            <div class="result-stats-grid">
+                <div class="result-card">
+                    <div class="label">Final WPM</div>
+                    <div class="value" id="resWpm">0</div>
+                </div>
+                <div class="result-card">
+                    <div class="label">Accuracy</div>
+                    <div class="value" id="resAccuracy">0%</div>
+                </div>
+                <div class="result-card">
+                    <div class="label">Time Elapsed</div>
+                    <div class="value" id="resTime">0s</div>
+                </div>
+                <div class="result-card">
+                    <div class="label">Correct Characters</div>
+                    <div class="value" id="resChars">0</div>
+                </div>
+            </div>
+
+            <div class="calculation-box" id="calcBox">
+                <strong>WPM Calculation:</strong><br>
+                <span>Formula:</span> (Correct Characters ÷ 5) ÷ Minutes<br>
+                <span id="calcDetails"></span>
+            </div>
+
+            <!-- Last 10 Runs Chart -->
+            <div class="chart-container">
+                <div class="chart-title">WPM Trend (Last 10 Runs)</div>
+                <div id="chartWrapper" style="width: 100%; height: 140px; display: flex; align-items: center; justify-content: center;">
+                    <!-- SVG Chart injected here -->
+                </div>
+            </div>
+
+            <div style="margin-top: 10px;">
+                <button class="btn" onclick="restartSameLevel()" style="background-color: var(--primary); color: #0f172a; margin-right: 10px;">Play Again</button>
+                <button class="restart-btn" onclick="resetGame()">Change Level</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const texts = {
+            easy: [
+                "The quick brown fox jumps over the lazy dog.",
+                "Cats and dogs make great pets for families.",
+                "Coding is a fun skill to learn every day."
+            ],
+            medium: [
+                "Practicing typing for a few minutes each day improves your speed and accuracy.",
+                "Technology continues to evolve rapidly, transforming how we communicate, work, and play.",
+                "Success is not final; failure is not fatal: it is the courage to continue that counts."
+            ],
+            hard: [
+                "Asynchronous programming in JavaScript often utilizes Promises and async/await syntax to handle non-blocking operations efficiently.",
+                "The juxtaposition of architectural paradigms—such as functional programming versus object-oriented design—shapes modern software engineering.",
+                "Debugging complex distributed systems requires meticulous log analysis, network tracing, and robust diagnostic instrumentation under high load."
+            ]
+        };
+
+        let currentLevel = 'easy';
+        let currentIndex = 0;
+        let currentText = '';
+        let timer = null;
+        let secondsElapsed = 0;
+        let isStarted = false;
+        let charIndex = 0;
+        let correctChars = 0;
+        let totalTyped = 0;
+        let ghostInterval = null;
+        let bestRunData = null;
+
+        const setupScreen = document.getElementById('setupScreen');
+        const gameScreen = document.getElementById('gameScreen');
+        const resultScreen = document.getElementById('resultScreen');
+        const textDisplay = document.getElementById('textDisplay');
+        const inputBox = document.getElementById('inputBox');
+        const timerDisplay = document.getElementById('timer');
+        const wpmDisplay = document.getElementById('wpm');
+        const accuracyDisplay = document.getElementById('accuracy');
+        const progressStatus = document.getElementById('progressStatus');
+        const playerCar = document.getElementById('playerCar');
+        const ghostCar = document.getElementById('ghostCar');
+        const trackInfo = document.getElementById('trackInfo');
+
+        // Anti-Cheat: Block pasting, dragging, dropping, and cursor manipulation
+        inputBox.addEventListener('paste', (e) => {
+            e.preventDefault();
+            alert('Anti-Cheat: Pasting text is blocked!');
+        });
+        inputBox.addEventListener('drop', (e) => {
+            e.preventDefault();
+            alert('Anti-Cheat: Drag and drop is blocked!');
+        });
+        inputBox.addEventListener('dragover', (e) => {
+            e.preventDefault();
+        });
+        inputBox.addEventListener('keydown', (e) => {
+            // Prevent arrow keys / home / end navigation to stop caret jumping
+            if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(e.key)) {
+                e.preventDefault();
+            }
+        });
+        inputBox.addEventListener('click', () => {
+            // Force cursor to stay at the end of input
+            inputBox.selectionStart = inputBox.selectionEnd = inputBox.value.length;
+        });
+
+        function startGame(level) {
+            currentLevel = level;
+            loadRandomText();
+            setupScreen.style.display = 'none';
+            resultScreen.style.display = 'none';
+            gameScreen.style.display = 'flex';
+
+            loadBestRun();
+            renderText();
+            resetState();
+            inputBox.disabled = false;
+            inputBox.value = '';
+            inputBox.focus();
+        }
+
+        function restartSameLevel() {
+            startGame(currentLevel);
+        }
+
+        function loadRandomText() {
+            const levelTexts = texts[currentLevel];
+            currentIndex = Math.floor(Math.random() * levelTexts.length);
+            currentText = levelTexts[currentIndex];
+        }
+
+        function getStorageKey() {
+            return `keyrush_best_${currentLevel}_${currentIndex}`;
+        }
+
+        function loadBestRun() {
+            const saved = localStorage.getItem(getStorageKey());
+            if (saved) {
+                bestRunData = JSON.parse(saved);
+                trackInfo.innerText = `Ghost Best: ${bestRunData.wpm} WPM (${bestRunData.time}s)`;
+            } else {
+                // Default ghost benchmark if no personal best yet (e.g. 45 WPM pace)
+                const estimatedTime = Math.max(5, Math.round((currentText.length / 5) / (45 / 60)));
+                bestRunData = { wpm: 45, time: estimatedTime };
+                trackInfo.innerText = `Ghost Pace: 45 WPM (Default)`;
+            }
+        }
+
+        function renderText() {
+            textDisplay.innerHTML = currentText.split('').map((char, index) => {
+                let cls = 'char';
+                if (index === 0) cls += ' current';
+                return `<span class="${cls}">${char === ' ' ? '&nbsp;' : char}</span>`;
+            }).join('');
+            progressStatus.innerText = `Progress: 0 / ${currentText.length}`;
+            playerCar.style.left = '0%';
+            ghostCar.style.left = '0%';
+        }
+
+        function resetState() {
+            clearInterval(timer);
+            clearInterval(ghostInterval);
+            timer = null;
+            ghostInterval = null;
+            secondsElapsed = 0;
+            isStarted = false;
+            charIndex = 0;
+            correctChars = 0;
+            totalTyped = 0;
+            timerDisplay.innerText = '0';
+            wpmDisplay.innerText = '0';
+            accuracyDisplay.innerText = '100';
+        }
+
+        function resetGame() {
+            resetState();
+            gameScreen.style.display = 'none';
+            resultScreen.style.display = 'none';
+            setupScreen.style.display = 'block';
+            inputBox.value = '';
+        }
+
+        inputBox.addEventListener('input', (e) => {
+            const inputVal = inputBox.value;
+            
+            // Anti-Cheat: Ensure input length cannot exceed text length
+            if (inputVal.length > currentText.length) {
+                inputBox.value = inputVal.substring(0, currentText.length);
+                return;
+            }
+
+            // Start timer & ghost race on first valid key
+            if (!isStarted && inputVal.length > 0) {
+                isStarted = true;
+                timer = setInterval(() => {
+                    secondsElapsed++;
+                    timerDisplay.innerText = secondsElapsed;
+                    updateStats();
+                }, 1000);
+
+                if (bestRunData) {
+                    startGhostSimulation();
+                }
+            }
+
+            const chars = textDisplay.querySelectorAll('.char');
+            charIndex = inputVal.length;
+            totalTyped = inputVal.length;
+            correctChars = 0;
+
+            for (let i = 0; i < chars.length; i++) {
+                chars[i].classList.remove('correct', 'incorrect', 'current');
+                if (i < charIndex) {
+                    if (inputVal[i] === currentText[i]) {
+                        chars[i].classList.add('correct');
+                        correctChars++;
+                    } else {
+                        chars[i].classList.add('incorrect');
+                    }
+                } else if (i === charIndex) {
+                    chars[i].classList.add('current');
+                }
+            }
+
+            // Update Player Car Position (0% to 100%)
+            const progressPercent = Math.min(100, (charIndex / currentText.length) * 100);
+            playerCar.style.left = progressPercent + '%';
+
+            progressStatus.innerText = `Progress: ${Math.min(charIndex, currentText.length)} / ${currentText.length}`;
+            updateStats();
+
+            // Check if finished (Anti-cheat: must complete all characters)
+            if (charIndex >= currentText.length) {
+                clearInterval(timer);
+                clearInterval(ghostInterval);
+                inputBox.disabled = true;
+                showResultScreen();
+            }
+        });
+
+        function startGhostSimulation() {
+            let ghostElapsed = 0;
+            const totalTime = bestRunData.time; // in seconds
+            ghostInterval = setInterval(() => {
+                ghostElapsed += 0.1;
+                let ghostProgress = (ghostElapsed / totalTime) * 100;
+                if (ghostProgress > 100) ghostProgress = 100;
+                ghostCar.style.left = ghostProgress + '%';
+                if (ghostProgress >= 100) {
+                    clearInterval(ghostInterval);
+                }
+            }, 100);
+        }
+
+        function updateStats() {
+            const minutes = secondsElapsed / 60;
+            let wpm = 0;
+            if (minutes > 0 && correctChars > 0) {
+                wpm = Math.round((correctChars / 5) / minutes);
+            }
+            wpmDisplay.innerText = wpm;
+
+            let accuracy = 100;
+            if (totalTyped > 0) {
+                accuracy = Math.max(0, Math.round((correctChars / totalTyped) * 100));
+            }
+            accuracyDisplay.innerText = accuracy;
+        }
+
+        function saveRunHistory(wpm, accuracy) {
+            let history = JSON.parse(localStorage.getItem('keyrush_history') || '[]');
+            history.push({ wpm, accuracy, date: new Date().toLocaleTimeString() });
+            if (history.length > 10) {
+                history.shift(); // Keep last 10
+            }
+            localStorage.setItem('keyrush_history', JSON.stringify(history));
+            renderChart(history);
+        }
+
+        function renderChart(history) {
+            const chartWrapper = document.getElementById('chartWrapper');
+            if (!history || history.length === 0) {
+                chartWrapper.innerHTML = `<span style="color:var(--text-muted); font-size:0.9rem;">No race history yet</span>`;
+                return;
+            }
+
+            const width = 720;
+            const height = 120;
+            const padding = 20;
+
+            const maxWpm = Math.max(...history.map(h => h.wpm), 50);
+            const minWpm = 0;
+
+            const points = history.map((h, i) => {
+                const x = padding + (i / Math.max(1, history.length - 1)) * (width - 2 * padding);
+                const y = height - padding - ((h.wpm - minWpm) / (maxWpm - minWpm || 1)) * (height - 2 * padding);
+                return { x, y, wpm: h.wpm };
+            });
+
+            let svg = `<svg viewBox="0 0 ${width} ${height}" width="100%" height="100%" style="overflow:visible;">`;
+            
+            // Grid lines
+            svg += `<line x1="${padding}" y1="${height - padding}" x2="${width - padding}" y2="${height - padding}" stroke="var(--border)" stroke-width="1" />`;
+            svg += `<line x1="${padding}" y1="${padding}" x2="${padding}" y2="${height - padding}" stroke="var(--border)" stroke-width="1" />`;
+
+            // Polyline
+            if (points.length > 1) {
+                const polyPoints = points.map(p => `${p.x},${p.y}`).join(' ');
+                svg += `<polyline fill="none" stroke="var(--primary)" stroke-width="3" points="${polyPoints}" />`;
+            }
+
+            // Dots & labels
+            points.forEach(p => {
+                svg += `<circle cx="${p.x}" cy="${p.y}" r="4" fill="var(--primary)" />`;
+                svg += `<text x="${p.x}" y="${p.y - 10}" fill="var(--text-color)" font-size="10" text-anchor="middle">${p.wpm}</text>`;
+            });
+
+            svg += `</svg>`;
+            chartWrapper.innerHTML = svg;
+        }
+
+        function showResultScreen() {
+            gameScreen.style.display = 'none';
+            resultScreen.style.display = 'flex';
+
+            const minutes = secondsElapsed / 60;
+            const finalWpm = minutes > 0 ? Math.round((correctChars / 5) / minutes) : 0;
+            const finalAccuracy = totalTyped > 0 ? Math.max(0, Math.round((correctChars / totalTyped) * 100)) : 100;
+
+            document.getElementById('resWpm').innerText = finalWpm;
+            document.getElementById('resAccuracy').innerText = finalAccuracy + '%';
+            document.getElementById('resTime').innerText = secondsElapsed + 's';
+            document.getElementById('resChars').innerText = correctChars;
+
+            // Worked example calculation breakdown
+            const minutesFormatted = minutes.toFixed(2);
+            document.getElementById('calcDetails').innerHTML = 
+                `Calculation: (${correctChars} correct chars ÷ 5) ÷ ${minutesFormatted} mins (${secondsElapsed}s) = <strong>${finalWpm} WPM</strong>`;
+
+            // Save run history and render chart
+            saveRunHistory(finalWpm, finalAccuracy);
+
+            // Check if new best
+            const badgeContainer = document.getElementById('newBestBadgeContainer');
+            if (!bestRunData || finalWpm > bestRunData.wpm || (finalWpm === bestRunData.wpm && secondsElapsed < bestRunData.time)) {
+                localStorage.setItem(getStorageKey(), JSON.stringify({ wpm: finalWpm, time: secondsElapsed }));
+                badgeContainer.innerHTML = `<div class="new-best-badge">🏆 New Personal Best!</div>`;
+            } else {
+                badgeContainer.innerHTML = '';
+            }
+        }
+    </script>
+</body>
+</html>
